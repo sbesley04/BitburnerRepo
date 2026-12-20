@@ -8,28 +8,26 @@ const CRACKERS = [
     ["SQLInject.exe", (ns, s) => ns.sqlinject(s)],
 ];
 
+/** Try to gain root on one server. Returns true if we have root afterwards. @param {NS} ns */
+export function tryNuke(ns, server) {
+    if (ns.hasRootAccess(server)) return true;
+    const owned = CRACKERS.filter(([program]) => ns.fileExists(program, "home"));
+    if (owned.length < ns.getServerNumPortsRequired(server)) return false;
+    for (const [, crack] of owned) crack(ns, server);
+    ns.nuke(server);
+    ns.tprint(`Gained root access on ${server}`);
+    return true;
+}
+
+/** Root every reachable server we can. Returns the list of rooted hosts. @param {NS} ns */
+export function rootAll(ns) {
+    return getAllServers(ns).filter(server => tryNuke(ns, server));
+}
+
 /** @param {NS} ns */
 export async function main(ns) {
     while (true) {
-        // Rescan each pass so newly reachable/purchased servers are picked up.
-        const servers = getAllServers(ns);
-        for (const server of servers) {
-            if (ns.hasRootAccess(server)) continue;
-
-            const portCount = ns.getServerNumPortsRequired(server);
-            let portsOpened = 0;
-            for (const [program, crack] of CRACKERS) {
-                if (ns.fileExists(program, "home")) {
-                    crack(ns, server);
-                    portsOpened++;
-                }
-            }
-
-            if (portsOpened >= portCount) {
-                ns.nuke(server);
-                ns.tprint(`Gained root access on ${server}`);
-            }
-        }
+        rootAll(ns);
         await ns.sleep(1000);
     }
 }
