@@ -20,8 +20,8 @@ export function buildGameSnapshot(ns, root = "home") {
             moneyAvailable: s.moneyAvailable ?? ns.getServerMoneyAvailable(host),
             minSecurity: s.minDifficulty ?? ns.getServerMinSecurityLevel(host),
             security: s.hackDifficulty ?? ns.getServerSecurityLevel(host),
-            maxRam: s.maxRam ?? s.serverMaxRam ?? (ns.getServer(host).maxRam ?? 0),
-            ramUsed: s.ramUsed ?? 0,
+            maxRam: s.maxRam ?? ns.getServerMaxRam(host),
+            ramUsed: s.ramUsed ?? ns.getServerUsedRam(host),
             processes,
         };
     });
@@ -54,7 +54,7 @@ export function buildGameSnapshot(ns, root = "home") {
 /** Save snapshot to /data/gameSnapshot.json on home */
 export async function saveGameSnapshot(ns, path = "/data/gameSnapshot.json") {
     const snap = buildGameSnapshot(ns);
-    await ns.write(path, JSON.stringify(snap, null, 2), "w");
+    ns.write(path, JSON.stringify(snap, null, 2), "w");
     return snap;
 }
 

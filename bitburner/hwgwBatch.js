@@ -1,10 +1,9 @@
-import { getServers } from '/bitburner/getServers.js';
+import { getAllServers } from './getServers.js';
 
-/** @param {NS} ns */
 /** @param {NS} ns */
 export async function main(ns) {
     while (true) {
-        const servers = await getServers(ns);
+        const servers = getAllServers(ns);
         ns.tprint(`Loaded ${servers.length} servers`);
         await ns.sleep(1000);
     }

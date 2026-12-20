@@ -5,7 +5,11 @@ export async function main(ns) {
     while (true) {
       const info = ActionInfo(ns);
       let action = DecideAction(ns, info);
-      ns.bladeburner.startAction(action[0], action[1]);
+      if (!ns.bladeburner.startAction(action[0], action[1])) {
+        ns.print(`Failed to start ${action[0]}: ${action[1]}`);
+        await ns.sleep(1000);
+        continue;
+      }
       await ns.sleep(ns.bladeburner.getActionTime(action[0], action[1]));
     }
   }
@@ -51,23 +55,26 @@ export async function main(ns) {
       return ['General', 'Hyperbolic Regeneration Chamber']
     }
     //start with blackOps
-    for(const blackOp of info["Black Operations"]){
-      if (blackOp.successGap<2 && blackOp.successLow>94){
-        return ["Black Operations", blackOp.name]
-      }
+    // Black ops must be done in order: only the first uncompleted one is available,
+    // and it requires enough rank.
+    const nextBlackOp = info["Black Operations"].find(op => op.countRemaining > 0);
+    if (nextBlackOp &&
+        ns.bladeburner.getRank() >= ns.bladeburner.getBlackOpRank(nextBlackOp.name) &&
+        nextBlackOp.successGap < 0.02 && nextBlackOp.successLow > 0.94) {
+      return ["Black Operations", nextBlackOp.name]
     }
-    const viableOps = info['Operations'].filter(op => op.countRemaining > 0 && op.successLow > 90);
+    const viableOps = info['Operations'].filter(op => op.countRemaining >= 1 && op.successLow > 0.90);
     if (viableOps.length > 0) {
       const repGains = viableOps.map(op => ns.bladeburner.getActionRepGain("Operations", op.name));
       const maxIndex = repGains.indexOf(Math.max(...repGains));
       return ['Operations', viableOps[maxIndex].name];
     }
   
-    const viableContracts = info['Contracts'].filter(c => c.countRemaining > 0 && c.successLow > 85);
+    const viableContracts = info['Contracts'].filter(c => c.countRemaining >= 1 && c.successLow > 0.85);
     if (viableContracts.length > 0) {
       const repGains = viableContracts.map(c => ns.bladeburner.getActionRepGain("Contracts", c.name));
-      const maxIndex = [repGains.indexOf(Math.max(...repGains))];
-      return ['Contracts', viableContracts[maxIndex[0]].name];
+      const maxIndex = repGains.indexOf(Math.max(...repGains));
+      return ['Contracts', viableContracts[maxIndex].name];
     }
     if(playerInfo.skills.defense< 80){
       return ["General", "Training"]

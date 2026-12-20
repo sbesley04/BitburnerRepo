@@ -1,48 +1,35 @@
+import { getAllServers } from "./getServers.js";
+
+const CRACKERS = [
+    ["BruteSSH.exe", (ns, s) => ns.brutessh(s)],
+    ["FTPCrack.exe", (ns, s) => ns.ftpcrack(s)],
+    ["relaySMTP.exe", (ns, s) => ns.relaysmtp(s)],
+    ["HTTPWorm.exe", (ns, s) => ns.httpworm(s)],
+    ["SQLInject.exe", (ns, s) => ns.sqlinject(s)],
+];
+
 /** @param {NS} ns */
 export async function main(ns) {
-    const servers = ns.getServerNames();
-    ns.tprint(`Loaded ${servers.length} servers`);
-    while (true) {        
+    while (true) {
+        // Rescan each pass so newly reachable/purchased servers are picked up.
+        const servers = getAllServers(ns);
         for (const server of servers) {
-            if (!ns.hasRootAccess(server)) {
-                const portCount = ns.getServerNumPortsRequired(server);
-                let portsOpened = 0;
+            if (ns.hasRootAccess(server)) continue;
 
-                if (ns.fileExists("BruteSSH.exe", "home")) {
-                    ns.brutessh(server);
+            const portCount = ns.getServerNumPortsRequired(server);
+            let portsOpened = 0;
+            for (const [program, crack] of CRACKERS) {
+                if (ns.fileExists(program, "home")) {
+                    crack(ns, server);
                     portsOpened++;
-                }
-                if (ns.fileExists("FTPCrack.exe", "home")) {
-                    ns.ftpcrack(server);
-                    portsOpened++;
-                }
-                if (ns.fileExists("relaySMTP.exe", "home")) {
-                    ns.relaysmtp(server);
-                    portsOpened++;
-                }
-                if (ns.fileExists("HTTPWorm.exe", "home")) {
-                    ns.httpworm(server);
-                    portsOpened++;
-                }
-                if (ns.fileExists("SQLInject.exe", "home")) {
-                    ns.sqlinject(server);
-                    portsOpened++;
-                }
-
-                if (portsOpened >= portCount) {
-                    ns.nuke(server);
-                    ns.tprint(`Gained root access on ${server}`);
                 }
             }
 
-
-
-
-
+            if (portsOpened >= portCount) {
+                ns.nuke(server);
+                ns.tprint(`Gained root access on ${server}`);
+            }
+        }
         await ns.sleep(1000);
     }
-
-
-
-
 }

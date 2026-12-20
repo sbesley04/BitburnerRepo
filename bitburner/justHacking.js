@@ -1,4 +1,4 @@
-import { buildGameSnapshot, loadGameSnapshot } from "./gameSnapshot.js";
+import { buildGameSnapshot, loadGameSnapshot } from "./serverInfo.js";
 
 
 
