@@ -14,23 +14,23 @@ export function buildGameSnapshot(ns, root = "home") {
         }));
         return {
             host,
-            hasRoot: ns.hasRootAccess(host),
-            requiredHackLevel: s.requiredHackingSkill ?? ns.getServerRequiredHackingLevel(host),
-            maxMoney: s.moneyMax ?? ns.getServerMaxMoney(host),
-            moneyAvailable: s.moneyAvailable ?? ns.getServerMoneyAvailable(host),
-            minSecurity: s.minDifficulty ?? ns.getServerMinSecurityLevel(host),
-            security: s.hackDifficulty ?? ns.getServerSecurityLevel(host),
-            maxRam: s.maxRam ?? ns.getServerMaxRam(host),
-            ramUsed: s.ramUsed ?? ns.getServerUsedRam(host),
+            hasRoot: s.hasAdminRights,
+            requiredHackLevel: s.requiredHackingSkill,
+            maxMoney: s.moneyMax,
+            moneyAvailable: s.moneyAvailable,
+            minSecurity: s.minDifficulty,
+            security: s.hackDifficulty,
+            maxRam: s.maxRam,
+            ramUsed: s.ramUsed,
             processes,
         };
     });
 
     const accessible = serverDetails.filter(s => s.hasRoot);
-    const totalMoney = serverDetails.reduce((a, s) => a + (s.moneyAvailable || 0), 0);
-    const totalMaxMoney = serverDetails.reduce((a, s) => a + (s.maxMoney || 0), 0);
-    const totalRam = serverDetails.reduce((a, s) => a + (s.maxRam || 0), 0);
-    const usedRam = serverDetails.reduce((a, s) => a + (s.ramUsed || 0), 0);
+    const totalMoney = serverDetails.reduce((a, s) => a + (s.moneyAvailable ?? 0), 0);
+    const totalMaxMoney = serverDetails.reduce((a, s) => a + (s.maxMoney ?? 0), 0);
+    const totalRam = serverDetails.reduce((a, s) => a + s.maxRam, 0);
+    const usedRam = serverDetails.reduce((a, s) => a + s.ramUsed, 0);
     const runningScripts = serverDetails.flatMap(s => s.processes.map(p => ({ host: s.host, ...p })));
     const player = ns.getPlayer();
     return {
@@ -52,7 +52,7 @@ export function buildGameSnapshot(ns, root = "home") {
 }
 
 /** Save snapshot to /data/gameSnapshot.json on home */
-export async function saveGameSnapshot(ns, path = "/data/gameSnapshot.json") {
+export function saveGameSnapshot(ns, path = "/data/gameSnapshot.json") {
     const snap = buildGameSnapshot(ns);
     ns.write(path, JSON.stringify(snap, null, 2), "w");
     return snap;
@@ -69,8 +69,7 @@ export function loadGameSnapshot(ns, path = "/data/gameSnapshot.json") {
 }
 
 export async function main(ns) {
-    const snap = buildGameSnapshot(ns);
+    const snap = saveGameSnapshot(ns);
     ns.tprint(`Snapshot: ${snap.servers.length} servers, ${snap.totals.totalMoney} total money`);
-    await saveGameSnapshot(ns);
     return snap;
 }
