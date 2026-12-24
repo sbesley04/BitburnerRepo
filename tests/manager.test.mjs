@@ -1,7 +1,8 @@
 // Run with: node --test
 import assert from "node:assert";
 const d = "../bitburner/";
-const { chooseAction, allocateThreads } = await import(d + "manager.js");
+const { chooseAction } = await import(d + "manager.js");
+const { allocateThreads } = await import(d + "hosts.js");
 const { scoreTarget } = await import(d + "targets.js");
 const { biggestAffordable } = await import(d + "buyServers.js");
 

@@ -1,4 +1,10 @@
-/** Worker: grow args[0] once. Extra args are ignored (used to make each launch unique). @param {NS} ns */
+/**
+ * Worker: grow a target once.
+ * args: [target, delayMs = 0, ...tag]. The delay is added to the grow time so
+ * batches can line up landings; extra args only make each launch unique.
+ * @param {NS} ns
+ */
 export async function main(ns) {
-    await ns.grow(ns.args[0]);
+    const [target, delay = 0] = ns.args;
+    await ns.grow(target, { additionalMsec: Number(delay) });
 }

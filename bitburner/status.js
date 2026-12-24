@@ -30,11 +30,11 @@ export async function main(ns) {
         if (round) {
             const t = ns.getServer(round.target);
             const age = Math.round((Date.now() - round.at) / 1000);
-            ns.print(`Manager       ${round.action} ${round.target} x${round.threads} (${age}s ago)`);
+            ns.print(`Hacking       ${round.action} ${round.target} x${round.threads} (${age}s ago)`);
             ns.print(`  money       ${ns.formatNumber(t.moneyAvailable)} / ${ns.formatNumber(t.moneyMax)}`);
             ns.print(`  security    ${t.hackDifficulty.toFixed(2)} (min ${t.minDifficulty})`);
         } else {
-            ns.print("Manager       not running");
+            ns.print("Hacking       manager.js / hwgwBatch.js not running");
         }
         await ns.sleep(1000);
     }

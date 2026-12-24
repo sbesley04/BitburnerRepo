@@ -1,11 +1,11 @@
 import { rootAll } from "./nukeServers.js";
 import { pickTarget } from "./targets.js";
 import { STATUS_PORT } from "./ports.js";
+import { allocateThreads, ramHosts, workerPaths } from "./hosts.js";
 
 const SECURITY_SLACK = 5;     // weaken when security is this far above minimum
 const MONEY_THRESHOLD = 0.75; // grow when money is below this fraction of max
 const HACK_FRACTION = 0.5;    // steal this fraction of max money per hack round
-const WEAKEN_PER_THREAD = 0.05;
 
 /**
  * Decide what the target needs next. Pure function (testable outside the game).
@@ -17,31 +17,12 @@ export function chooseAction(server) {
     return "hack";
 }
 
-/**
- * Spread `wanted` threads across hosts by free RAM. Pure function.
- * @param {{host: string, freeRam: number}[]} hosts
- * @returns {{host: string, threads: number}[]}
- */
-export function allocateThreads(hosts, scriptRam, wanted) {
-    const plan = [];
-    let remaining = wanted;
-    for (const { host, freeRam } of hosts) {
-        if (remaining <= 0) break;
-        const threads = Math.min(remaining, Math.floor(freeRam / scriptRam));
-        if (threads > 0) {
-            plan.push({ host, threads });
-            remaining -= threads;
-        }
-    }
-    return plan;
-}
-
 /** How many threads the chosen action actually needs (so we don't waste RAM). @param {NS} ns */
 function threadsNeeded(ns, action, target) {
     const s = ns.getServer(target);
     switch (action) {
         case "weaken":
-            return Math.ceil((s.hackDifficulty - s.minDifficulty) / WEAKEN_PER_THREAD);
+            return Math.ceil((s.hackDifficulty - s.minDifficulty) / ns.weakenAnalyze(1));
         case "grow":
             return Math.ceil(ns.growthAnalyze(target, s.moneyMax / Math.max(1, s.moneyAvailable)));
         case "hack":
@@ -59,13 +40,7 @@ function actionTime(ns, action, target) {
 /** @param {NS} ns */
 export async function main(ns) {
     const flags = ns.flags([["reserve", 32], ["target", ""]]);
-    // Workers live in workers/ next to this script, wherever it was uploaded.
-    const dir = ns.getScriptName().replace(/[^/]*$/, "");
-    const WORKERS = {
-        hack: `${dir}workers/hack.js`,
-        grow: `${dir}workers/grow.js`,
-        weaken: `${dir}workers/weaken.js`,
-    };
+    const WORKERS = workerPaths(ns);
     ns.disableLog("ALL");
     let lastTarget = null;
 
@@ -86,19 +61,11 @@ export async function main(ns) {
         const script = WORKERS[action];
         const scriptRam = ns.getScriptRam(script, "home");
 
-        const hosts = rooted
-            .filter(host => ns.getServerMaxRam(host) > 0)
-            .map(host => {
-                if (host !== "home") ns.scp(Object.values(WORKERS), host, "home");
-                const reserve = host === "home" ? flags.reserve : 0;
-                return { host, freeRam: ns.getServerMaxRam(host) - ns.getServerUsedRam(host) - reserve };
-            })
-            .sort((a, b) => b.freeRam - a.freeRam);
-
+        const hosts = ramHosts(ns, rooted, WORKERS, flags.reserve);
         const plan = allocateThreads(hosts, scriptRam, threadsNeeded(ns, action, target));
         let launched = 0;
         for (const { host, threads } of plan) {
-            if (ns.exec(script, host, threads, target, Date.now()) !== 0) launched += threads;
+            if (ns.exec(script, host, threads, target, 0, Date.now()) !== 0) launched += threads;
         }
         ns.print(`${action} ${target} x${launched}`);
         ns.clearPort(STATUS_PORT);
