@@ -8,6 +8,8 @@ Scripts live in `bitburner/`. Upload them to the game keeping the same folder la
 ```
 run manager.js            # root everything, pick a target, hack it with all free RAM
 run buyServers.js         # buy/upgrade purchased servers with 25% of your money
+run contracts.js --loop   # solve coding contracts as they appear
+run status.js             # live dashboard in a log window
 ```
 
 ## Scripts
@@ -18,6 +20,9 @@ run buyServers.js         # buy/upgrade purchased servers with 25% of your money
 | `targets.js` | Picks the best target (max money ÷ min security, hack level ≤ half yours). Run it directly to print the top 10. |
 | `nukeServers.js` | Opens ports and nukes everything it can. `manager.js` already does this; run it alone if you only want rooting. |
 | `buyServers.js` | Buys purchased servers up to the limit, then doubles the smallest one's RAM. Flags: `--budget 0.25`, `--prefix pserv`. |
+| `contracts.js` | Finds coding contracts on every server and solves the 26 supported types (solvers in `contracts/solvers.js`). Unknown types are reported and left alone; experimental solvers are never used on a contract's last attempt. `--loop` re-scans every minute. |
+| `status.js` | Dashboard: money, script income, hacking level, rooted servers, RAM use, and what `manager.js` is currently doing. |
+| `ports.js` | Shared port numbers (`manager.js` → `status.js`). |
 | `BladeburnerMananger.js` | Picks Bladeburner actions by success chance and rep gain; heals when HP or stamina is low. |
 | `serverInfo.js` | Saves a snapshot of all servers to `/data/gameSnapshot.json`. |
 | `justHacking.js` | Prints rooted hosts and whether a snapshot exists. |
@@ -26,3 +31,13 @@ run buyServers.js         # buy/upgrade purchased servers with 25% of your money
 | `hwgwBatch.js` | Placeholder for a future HWGW batcher. |
 
 `hackingContractCode.ipynb` has Python solvers for some coding contracts.
+
+## Tests
+
+The pure logic (contract solvers, target scoring, thread allocation, server buying) is tested in Node:
+
+```
+node --test
+```
+
+The `tests/` folder is for Node only; don't upload it to the game.

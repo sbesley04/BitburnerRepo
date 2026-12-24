@@ -1,5 +1,6 @@
 import { rootAll } from "./nukeServers.js";
 import { pickTarget } from "./targets.js";
+import { STATUS_PORT } from "./ports.js";
 
 const SECURITY_SLACK = 5;     // weaken when security is this far above minimum
 const MONEY_THRESHOLD = 0.75; // grow when money is below this fraction of max
@@ -100,6 +101,8 @@ export async function main(ns) {
             if (ns.exec(script, host, threads, target, Date.now()) !== 0) launched += threads;
         }
         ns.print(`${action} ${target} x${launched}`);
+        ns.clearPort(STATUS_PORT);
+        ns.writePort(STATUS_PORT, JSON.stringify({ target, action, threads: launched, at: Date.now() }));
 
         // Wait for this round to land (or a short pause if nothing could launch).
         await ns.sleep(launched > 0 ? actionTime(ns, action, target) + 200 : 2000);
