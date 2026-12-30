@@ -1,48 +1,22 @@
+import { rootAll } from "./lib/hacking.js";
+import { parseArgs } from "./lib/util.js";
+
+const HELP = `
+Gets root access on every server it can, using whichever port programs you own.
+
+  run nukeServers.js            try every server once
+  run nukeServers.js --watch    keep trying, for when you buy more programs
+
+  --watch    try again every minute`;
+
 /** @param {NS} ns */
 export async function main(ns) {
-    const servers = ns.getServerNames();
-    ns.tprint(`Loaded ${servers.length} servers`);
-    while (true) {        
-        for (const server of servers) {
-            if (!ns.hasRootAccess(server)) {
-                const portCount = ns.getServerNumPortsRequired(server);
-                let portsOpened = 0;
-
-                if (ns.fileExists("BruteSSH.exe", "home")) {
-                    ns.brutessh(server);
-                    portsOpened++;
-                }
-                if (ns.fileExists("FTPCrack.exe", "home")) {
-                    ns.ftpcrack(server);
-                    portsOpened++;
-                }
-                if (ns.fileExists("relaySMTP.exe", "home")) {
-                    ns.relaysmtp(server);
-                    portsOpened++;
-                }
-                if (ns.fileExists("HTTPWorm.exe", "home")) {
-                    ns.httpworm(server);
-                    portsOpened++;
-                }
-                if (ns.fileExists("SQLInject.exe", "home")) {
-                    ns.sqlinject(server);
-                    portsOpened++;
-                }
-
-                if (portsOpened >= portCount) {
-                    ns.nuke(server);
-                    ns.tprint(`Gained root access on ${server}`);
-                }
-            }
-
-
-
-
-
-        await ns.sleep(1000);
-    }
-
-
-
-
+    const flags = parseArgs(ns, [["watch", false]], HELP);
+    if (!flags) return;
+    do {
+        const gained = rootAll(ns);
+        if (gained.length) ns.tprint(`Rooted ${gained.length}: ${gained.join(", ")}`);
+        else if (!flags.watch) ns.tprint("Nothing new to root. Buy more port programs from the dark web.");
+        if (flags.watch) await ns.sleep(60_000);
+    } while (flags.watch);
 }
