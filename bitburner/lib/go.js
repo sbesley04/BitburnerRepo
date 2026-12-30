@@ -13,6 +13,27 @@ export const PASS = 0;
 const CODES = { ".": EMPTY, X: BLACK, O: WHITE, "#": OFFLINE };
 
 export class Position {
+    /** Width of the board, without and with its border. */
+    size = 0;
+    width = 0;
+    cells = new Uint8Array(0);
+    /** Every place on the board that is not offline. */
+    points = [0];
+    turn = BLACK;
+    /** Where the next move may not go, because it would undo the last capture. */
+    ko = 0;
+    passes = 0;
+    last = PASS;
+    /** Steps to the four neighbours of a point, and to the four diagonal ones. */
+    sides = [0];
+    corners = [0];
+    /**
+     * Scratch space that copies share. Place 0 is a corner of the border that
+     * no search reaches, so it holds the number of the latest search.
+     */
+    marks = new Uint32Array(0);
+    queue = new Uint16Array(0);
+
     /**
      * @param {string[]} columns board as the game gives it: columns[x][y]
      * @param {number} turn whose move it is
@@ -32,13 +53,8 @@ export class Position {
             }
         }
         position.turn = turn;
-        position.ko = 0;
-        position.passes = 0;
-        position.last = PASS;
         position.sides = [1, -1, position.width, -position.width];
         position.corners = [position.width + 1, position.width - 1, 1 - position.width, -1 - position.width];
-        // Scratch space that copies share. Place 0 is a corner of the border that
-        // no search reaches, so it holds the number of the latest search.
         position.marks = new Uint32Array(position.cells.length);
         position.queue = new Uint16Array(position.cells.length);
         return position;
@@ -309,7 +325,8 @@ export class Search {
         for (const child of parent.children) {
             const n = child.visits;
             // Moves that did well anywhere in a game are a good first guess.
-            const trust = Math.sqrt(400 / (3 * n + 400));
+            // Passing has no such record, so only its own results count.
+            const trust = child.move === PASS ? 0 : Math.sqrt(400 / (3 * n + 400));
             const hint = (child.hintWins + 1) / (child.hintVisits + 2);
             const value = (1 - trust) * (n ? child.wins / n : 0) + trust * hint + spread / Math.sqrt(n + 1);
             if (value > bestValue) {

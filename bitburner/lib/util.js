@@ -20,7 +20,7 @@ export function parseArgs(ns, schema, help) {
 
 /** Turns "500k", "10m", "2.5b" or "1t" into a number. */
 export function parseMoney(text) {
-    const match = String(text).trim().match(/^\$?(\d*\.?\d+(?:e\d+)?)([kmbt]?)$/i);
+    const match = String(text).trim().match(/^\$?(\d*\.?\d+(?:e\+?\d+)?)([kmbt]?)$/i);
     if (!match) throw new Error(`"${text}" is not an amount. Try 500k, 10m or 2.5b.`);
     return Number(match[1]) * { "": 1, k: 1e3, m: 1e6, b: 1e9, t: 1e12 }[match[2].toLowerCase()];
 }

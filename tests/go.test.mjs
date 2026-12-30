@@ -42,9 +42,9 @@ test("counts stones and surrounded points", () => {
     assert.equal(q.margin(), 10 - 3);
 });
 
-test("finds the move that captures a big group", () => {
-    const p = Position.read(["OOOO.", "XXXXO", ".....", "XXXXX", "....."]);
-    const search = new Search(p, 5.5);
+test("captures the group that is about to capture its own", () => {
+    const p = Position.read(["OOOO.", "XXXXX", "OOOOO", "OOOOO", "....."]);
+    const search = new Search(p, -6);
     search.think(150);
     assert.deepEqual(p.coordinates(search.best().move), [0, 4]);
 });
