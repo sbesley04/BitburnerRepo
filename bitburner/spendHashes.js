@@ -1,3 +1,4 @@
+import { getAllServers } from "./getServers.js";
 import { log, parseArgs } from "./lib/util.js";
 
 const HELP = `
@@ -13,6 +14,7 @@ Spends hashes from Hacknet servers as they come in.
   --keep 0       hashes to keep`;
 
 const SELL = "Sell for Money";
+const LOWER_SECURITY = "Reduce Minimum Security";
 const PLANS = {
     money: [SELL],
     contracts: ["Generate Coding Contract"],
@@ -21,7 +23,7 @@ const PLANS = {
     gym: ["Improve Gym Training"],
     corp: ["Sell for Corporation Funds", "Exchange for Corporation Research"],
     favor: ["Company Favor"],
-    target: ["Reduce Minimum Security", "Increase Maximum Money"],
+    target: [LOWER_SECURITY, "Increase Maximum Money"],
 };
 
 /** @param {NS} ns */
@@ -42,25 +44,41 @@ export async function main(ns) {
         return;
     }
 
+    if (flags.for === "target" && (flags.target.startsWith("hacknet-") || !getAllServers(ns).includes(flags.target))) {
+        ns.tprint(`There is no server called "${flags.target}" to hack.`);
+        return;
+    }
+
     while (true) {
         const before = ns.hacknet.numHashes();
-        const bought = spend(ns, plan, flags.target, flags.keep);
+        const { bought, refused } = spend(ns, plan, flags.target, flags.keep);
         if (bought) log(ns, `Spent ${ns.format.number(before - ns.hacknet.numHashes())} hashes on ${bought} upgrades`);
+        if (refused) {
+            const forWhat = flags.target ? ` for "${flags.target}"` : "";
+            ns.tprint(`The game refuses "${refused}"${forWhat}. Check the name, and that you have unlocked what it is for.`);
+            return;
+        }
         await ns.sleep(10_000);
     }
 }
 
-/** Buys the cheapest option again and again until it cannot. Returns how many it bought. */
+/**
+ * Buys the cheapest option again and again until it runs out of hashes.
+ * @param {NS} ns
+ * @returns {{bought: number, refused?: string}} an upgrade it could pay for but did not get
+ */
 function spend(ns, plan, target, keep) {
     let bought = 0;
     while (true) {
-        const [upgrade] = [...plan].sort((a, b) => ns.hacknet.hashCost(a) - ns.hacknet.hashCost(b));
+        // Security cannot go below 1, but the game would still take the hashes.
+        const useful = plan.filter((name) => name !== LOWER_SECURITY || ns.getServerMinSecurityLevel(target) > 1);
+        const [upgrade] = useful.sort((a, b) => ns.hacknet.hashCost(a) - ns.hacknet.hashCost(b));
         const cost = ns.hacknet.hashCost(upgrade);
         const spare = ns.hacknet.numHashes() - keep;
-        if (cost > spare) return bought;
+        if (cost > spare) return { bought };
         // Selling always costs the same, so do it in one go.
         const count = upgrade === SELL ? Math.floor(spare / cost) : 1;
-        if (!ns.hacknet.spendHashes(upgrade, target, count)) return bought;
+        if (!ns.hacknet.spendHashes(upgrade, target, count)) return { bought, refused: upgrade };
         bought += count;
     }
 }

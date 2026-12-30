@@ -30,11 +30,11 @@ makes it much cheaper.
 | Script | What it does | RAM |
 | --- | --- | --- |
 | `solveContracts.js` | Finds and solves all 30 kinds of coding contracts | 17.0 GB |
-| `spendHashes.js` | Sells hashes, or spends them on contracts, Bladeburner and more | 3.6 GB |
+| `spendHashes.js` | Sells hashes, or spends them on contracts, Bladeburner and more | 3.9 GB |
 | `hacknetManager.js` | Buys the Hacknet upgrade that pays off soonest | 7.7 GB |
 | `gangManager.js` | Recruits, trains, equips and ascends members, and takes territory | 38.7 GB |
 | `bladeburnerManager.js` | Picks actions, spends skill points, does black ops | 81.1 GB |
-| `sleeveManager.js` | Recovers sleeves, gives them jobs and augmentations | 34.2 GB |
+| `sleeveManager.js` | Recovers sleeves, gives them jobs and augmentations | 38.2 GB |
 
 ### Hacking
 
@@ -53,20 +53,20 @@ makes it much cheaper.
 | --- | --- | --- |
 | `stockTrader.js` | Trades stocks, with or without 4S data | 37.4 GB |
 | `goPlayer.js` | Plays IPvGO for its bonuses | 9.6 GB |
-| `crime.js` | Commits the best crime, or lowers karma for a gang | 83.1 GB |
+| `crime.js` | Commits the best crime, or lowers karma for a gang | 91.1 GB |
 
 ### Tools
 
 | Script | What it does | RAM |
 | --- | --- | --- |
-| `start.js` | Starts everything that fits and is unlocked | 6.3 GB |
+| `start.js` | Starts everything that fits and is unlocked | 6.8 GB |
 | `info.js` | Live dashboard | 13.4 GB |
 | `targets.js` | Table of the best servers to hack | 2.6 GB |
 | `findServer.js` | Shows how to connect to a server | 2.0 GB |
 | `killAll.js` | Stops every script on every server | 2.4 GB |
 | `pull.js` | Downloads these scripts from GitHub | 1.6 GB |
 | `getServers.js` | Lists all servers | 1.8 GB |
-| `serverInfo.js` | Saves a snapshot of all servers to `/data/gameSnapshot.json` | 5.2 GB |
+| `serverInfo.js` | Saves a snapshot of all servers to `/data/gameSnapshot.json` | 4.8 GB |
 
 ## Good to know
 
@@ -75,7 +75,11 @@ makes it much cheaper.
 - `stockTrader.js` invests everything above its reserve, which starves the other
   scripts of cash. `start.js` therefore gives it a reserve of half your money.
 - `crime.js` and `bladeburnerManager.js` interrupt each other unless you own The
-  Blade's Simulacrum, so run only one of them.
+  Blade's Simulacrum, so run only one of them. They also stop other work, and a
+  graft that is stopped does not refund you. To keep `start.js` from starting
+  one, add for example `--skip bladeburnerManager`.
+- `start.js` replaces `justHacking.js` with `hwgwBatch.js` when you run it with
+  512 GB or more, not counting Hacknet servers.
 - `bladeburnerManager.js` does black ops when they are at least 95% likely to
   work. It never destroys the BitNode. Use `--no-black` to leave them alone.
 - `gangManager.js` ascends members when they come out clearly stronger. That

@@ -1,6 +1,6 @@
 import { getAllServers } from "./getServers.js";
 import { GROW_RAM, WEAKEN_RAM } from "./lib/batch.js";
-import { prepare, rootAll, spread, workerHosts } from "./lib/hacking.js";
+import { prepare, rootAll, spread, targetProblem, workerHosts } from "./lib/hacking.js";
 import { log, parseArgs } from "./lib/util.js";
 
 const HELP = `
@@ -18,6 +18,11 @@ export async function main(ns) {
     const flags = parseArgs(ns, [["home-free", 32], ["until", 0]], HELP);
     if (!flags) return;
     rootAll(ns);
+    const problem = flags._.length ? targetProblem(ns, String(flags._[0]), false) : "";
+    if (problem) {
+        ns.tprint(problem);
+        return;
+    }
     const target = flags._[0] ?? bestForExperience(ns);
     if (!target) {
         ns.tprint("You have no rooted server to train on. Run nukeServers.js first.");

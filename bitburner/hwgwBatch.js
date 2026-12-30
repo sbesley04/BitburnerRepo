@@ -1,5 +1,5 @@
 import { placeBatches, planBatch, prepSeconds, worthwhile } from "./lib/batch.js";
-import { hackTargets, prepare, rootAll, startWorker, waitFor, workerHosts } from "./lib/hacking.js";
+import { hackTargets, prepare, rootAll, startWorker, targetProblem, waitFor, workerHosts } from "./lib/hacking.js";
 import { log, money, parseArgs } from "./lib/util.js";
 
 const HELP = `
@@ -21,6 +21,13 @@ export async function main(ns) {
     const homeFree = flags["home-free"];
     const { gap, max: maxBatches } = flags;
     const report = (text) => log(ns, text);
+
+    rootAll(ns);
+    const problem = flags._.length ? targetProblem(ns, String(flags._[0])) : "";
+    if (problem) {
+        ns.tprint(problem);
+        return;
+    }
 
     while (true) {
         rootAll(ns);
@@ -50,9 +57,16 @@ export async function main(ns) {
             await ns.sleep(30_000);
             continue;
         }
-        const earned = ns.getServerMaxMoney(target) * plan.steal * plan.batches * ns.hackAnalyzeChance(target);
-        log(ns, `${target}: ${plan.batches} batches taking ${(plan.steal * 100).toFixed(1)}% each, about ${money(ns, earned)} in ${ns.format.time(weakenTime)}`);
-        await waitFor(ns, launchWave(ns, target, jobs, weakenTime, gap));
+        // Fewer than planned may fit, because RAM is split over servers.
+        const batches = Math.floor(jobs[jobs.length - 1].slot / 4) + 1;
+        const earned = ns.getServerMaxMoney(target) * plan.steal * batches * ns.hackAnalyzeChance(target);
+        log(ns, `${target}: ${batches} batches taking ${(plan.steal * 100).toFixed(1)}% each, about ${money(ns, earned)} in ${ns.format.time(weakenTime)}`);
+        const pids = launchWave(ns, target, jobs, weakenTime, gap);
+        if (!pids.length) {
+            log(ns, "No worker started. Are the files in the workers folder on home?");
+            await ns.sleep(5_000);
+        }
+        await waitFor(ns, pids);
     }
 }
 

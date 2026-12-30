@@ -22,9 +22,11 @@ export async function main(ns) {
         return;
     }
     const maxRam = ns.cloud.getRamLimit();
+    // The game only sells powers of 2.
+    const minRam = Math.min(maxRam, 2 ** Math.ceil(Math.log2(Math.max(2, flags.min))));
 
     while (true) {
-        while (spendOnce(ns, reserve, limit, maxRam, Math.min(flags.min, maxRam))) await ns.sleep(0);
+        while (spendOnce(ns, reserve, limit, maxRam, minRam)) await ns.sleep(0);
         const names = ns.cloud.getServerNames();
         if (names.length >= limit && names.every((name) => ns.getServerMaxRam(name) >= maxRam)) {
             ns.tprint(`All ${limit} cloud servers are at ${ns.format.ram(maxRam)}. Done.`);

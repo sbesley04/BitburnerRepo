@@ -1,5 +1,5 @@
 import { HACK_RAM, incomePerThread, prepSeconds, worthwhile } from "./lib/batch.js";
-import { hackTargets, prepare, rootAll, spread, waitFor, workerHosts } from "./lib/hacking.js";
+import { hackTargets, prepare, rootAll, spread, targetProblem, waitFor, workerHosts } from "./lib/hacking.js";
 import { log, money, parseArgs } from "./lib/util.js";
 
 const HELP = `
@@ -18,6 +18,13 @@ export async function main(ns) {
     if (!flags) return;
     const homeFree = flags["home-free"];
     const report = (text) => log(ns, text);
+
+    rootAll(ns);
+    const problem = flags._.length ? targetProblem(ns, String(flags._[0])) : "";
+    if (problem) {
+        ns.tprint(problem);
+        return;
+    }
 
     while (true) {
         rootAll(ns);

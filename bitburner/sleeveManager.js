@@ -46,10 +46,10 @@ export async function main(ns) {
             // The game only sells augmentations to sleeves without shock.
             if (sleeve.shock === 0 && !flags["no-augs"]) buyAugs(ns, i, reserve);
             const job = pickJob(ns, sleeve, i, flags.job);
-            if (job.name === doing[i]) continue;
-            if (job.start()) log(ns, `Sleeve ${i}: ${job.name}`);
-            else log(ns, `Sleeve ${i} could not start ${job.name}`);
-            doing[i] = job.name;
+            if (job.name === doing[i] && ns.sleeve.getTask(i)) continue;
+            const started = job.start();
+            log(ns, started ? `Sleeve ${i}: ${job.name}` : `Sleeve ${i} could not start ${job.name}`);
+            doing[i] = started ? job.name : "";
         }
         await ns.sleep(30_000);
     }

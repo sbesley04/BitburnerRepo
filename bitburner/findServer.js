@@ -31,13 +31,14 @@ export async function main(ns) {
         return;
     }
     const lines = found.map((host) => {
+        const steps = paths.get(host).map((step) => (step === "home" ? "home" : `connect ${step}`));
+        if (host.startsWith("hacknet-")) return `${host}: your Hacknet server\n  ${steps.join("; ")}`;
         const level = ns.getServerRequiredHackingLevel(host);
         const notes = [
             ns.hasRootAccess(host) ? "rooted" : "no root access",
             `hacking ${level}${level > ns.getHackingLevel() ? " (too high for you)" : ""}`,
         ];
         if (FACTION_SERVERS[host]) notes.push(`for ${FACTION_SERVERS[host]}`);
-        const steps = paths.get(host).map((step) => (step === "home" ? "home" : `connect ${step}`));
         return `${host}: ${notes.join(", ")}\n  ${steps.join("; ")}`;
     });
     ns.tprint(`\n${lines.join("\n")}`);

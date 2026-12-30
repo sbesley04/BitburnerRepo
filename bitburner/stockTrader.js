@@ -14,6 +14,8 @@ Bets on falling stocks too in BitNode 8 or with Source-File 8.2.
                     less than a fifth of your money`;
 
 const COMMISSION = 100_000;
+/** How much more 4S data for the API costs in some BitNodes. */
+const DATA_COST_FACTOR = { 7: 2, 9: 4, 11: 4, 13: 10 };
 /** Ticks a position is expected to last, to judge if it earns back its costs. */
 const HOLD = 20;
 
@@ -132,7 +134,9 @@ function haveAccess(ns, mayBuy, reserve) {
 /** @param {NS} ns */
 function buyData(ns, reserve) {
     if (ns.stock.has4SDataTixApi()) return;
-    const cost = ns.stock.getConstants().MarketDataTixApi4SCost;
+    const { currentNode, ownedSF } = ns.getResetInfo();
+    const factor = currentNode === 12 ? 1.02 ** ((ownedSF.get(12) ?? 0) + 1) : DATA_COST_FACTOR[currentNode] ?? 1;
+    const cost = ns.stock.getConstants().MarketDataTixApi4SCost * factor;
     if (ns.getServerMoneyAvailable("home") - reserve < 5 * cost) return;
     if (ns.stock.purchase4SMarketDataTixApi()) log(ns, `Bought 4S data for ${money(ns, cost)}`);
 }

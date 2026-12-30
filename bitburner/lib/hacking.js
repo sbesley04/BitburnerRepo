@@ -83,6 +83,22 @@ export async function waitFor(ns, pids) {
 }
 
 /**
+ * Why workers cannot use the server that was asked for, or "" if they can.
+ * Without this check they would fail and be started again without end.
+ * @param {NS} ns
+ * @param {string} host
+ * @param {boolean} [hacks] whether it will be hacked, and not only grown and weakened
+ */
+export function targetProblem(ns, host, hacks = true) {
+    if (!getAllServers(ns).includes(host)) return `There is no server called "${host}".`;
+    if (host.startsWith("hacknet-") || !(ns.getServerMaxMoney(host) > 0)) return `${host} never holds money, so it is no use as a target.`;
+    if (!ns.hasRootAccess(host)) return `You have no root access on ${host} yet. It may need more port programs.`;
+    const level = ns.getServerRequiredHackingLevel(host);
+    if (hacks && level > ns.getHackingLevel()) return `${host} needs hacking level ${level}, and yours is ${ns.getHackingLevel()}.`;
+    return "";
+}
+
+/**
  * Servers you can hack now, with their stats at minimum security.
  * @param {NS} ns
  */

@@ -26,7 +26,6 @@ export async function main(ns) {
         ns.tprint("Scripts can only commit crimes in BitNode 4 or with Source-File 4.");
         return;
     }
-    let current = "";
     while (true) {
         const player = ns.getPlayer();
         if (goal === "karma" && player.karma <= GANG_KARMA) {
@@ -35,10 +34,8 @@ export async function main(ns) {
         }
         const crime = bestCrime(player, goal);
         // A crime repeats by itself, and starting it again would lose progress.
-        if (crime.name !== current) {
-            ns.singularity.commitCrime(crime.name, flags.focus);
-            current = crime.name;
-        }
+        const work = ns.singularity.getCurrentWork();
+        if (work?.type !== "CRIME" || work.crimeType !== crime.name) ns.singularity.commitCrime(crime.name, flags.focus);
         const chance = ns.format.percent(crimeChance(crime, player), 0);
         log(ns, `${crime.name} at about ${chance}. ${money(ns, player.money)}, karma ${ns.format.number(player.karma)}`);
         await ns.sleep(Math.max(30_000, crime.time * 1000));
