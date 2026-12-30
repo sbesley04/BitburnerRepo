@@ -21,6 +21,11 @@ export async function main(ns) {
         ns.tprint(`Cannot commit crimes for "${goal}". Use money or karma.`);
         return;
     }
+    const { currentNode, ownedSF } = ns.getResetInfo();
+    if (currentNode !== 4 && !ownedSF.has(4)) {
+        ns.tprint("Scripts can only commit crimes in BitNode 4 or with Source-File 4.");
+        return;
+    }
     let current = "";
     while (true) {
         const player = ns.getPlayer();

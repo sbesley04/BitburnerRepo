@@ -53,7 +53,7 @@ makes it much cheaper.
 | --- | --- | --- |
 | `stockTrader.js` | Trades stocks, with or without 4S data | 37.4 GB |
 | `goPlayer.js` | Plays IPvGO for its bonuses | 9.6 GB |
-| `crime.js` | Commits the best crime, or lowers karma for a gang | 82.1 GB |
+| `crime.js` | Commits the best crime, or lowers karma for a gang | 83.1 GB |
 
 ### Tools
 
